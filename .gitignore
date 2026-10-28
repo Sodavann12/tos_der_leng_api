@@ -1,0 +1,19 @@
+# Operating system files
+.DS_Store
+
+# Dart tooling
+.dart_tool/
+.packages
+
+# Dart Frog
+build/
+.dart_frog
+
+# Tests
+coverage/
+
+# Secrets: never commit
+.env
+
+# Scratch files
+analyze.txt

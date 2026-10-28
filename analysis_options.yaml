@@ -1,0 +1,7 @@
+include: package:dart_frog_lint/recommended.yaml
+
+linter:
+  rules:
+    public_member_api_docs: false
+    avoid_dynamic_calls: false
+    avoid_print: false
