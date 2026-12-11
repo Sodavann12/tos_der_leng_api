@@ -49,9 +49,7 @@ Future<Response> onRequest(RequestContext context) async {
 
   if (body.containsKey('name')) {
     final name = body['name'];
-    if (name is String &&
-        name.trim().isNotEmpty &&
-        name.trim().length <= 60) {
+    if (name is String && name.trim().isNotEmpty && name.trim().length <= 60) {
       updates['name'] = name.trim();
     } else {
       errors.add('name must be 1 to 60 characters');
@@ -70,7 +68,8 @@ Future<Response> onRequest(RequestContext context) async {
 
   if (body.containsKey('avatarUrl')) {
     final url = body['avatarUrl'];
-    final isLink = url is String &&
+    final isLink =
+        url is String &&
         url.length <= 500 &&
         (url.startsWith('https://') || url.startsWith('http://'));
     if (url is String && (url.isEmpty || isLink)) {
@@ -116,7 +115,8 @@ Future<Response> onRequest(RequestContext context) async {
     return Response.json(
       statusCode: 400,
       body: {
-        'error': 'Nothing to update. Send name, phone, avatarUrl, '
+        'error':
+            'Nothing to update. Send name, phone, avatarUrl, '
             'travelStyle, preferredCurrency or preferredLanguage.',
       },
     );

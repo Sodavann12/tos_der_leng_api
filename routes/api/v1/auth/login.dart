@@ -55,7 +55,6 @@ Future<Response> onRequest(RequestContext context) async {
 
   final jwtSecret = (DotEnv()..load())['JWT_SECRET']!;
 
-  // The "type" claim stops a refresh token being used as an access token
   final accessToken =
       JWT({
         'userId': user['_id'].toString(),

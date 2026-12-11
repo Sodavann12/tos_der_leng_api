@@ -3,8 +3,6 @@ import 'package:tos_der_leng_api/booking_helper.dart';
 import 'package:tos_der_leng_api/db_helper.dart';
 import 'package:tos_der_leng_api/order_helper.dart';
 
-/// Re-checks live inventory for a paid order. Returns null when every item
-/// can still be fulfilled, otherwise a human-readable reason.
 Future<String?> findFulfillmentProblem(
   Db db,
   Map<String, dynamic> order,
@@ -98,8 +96,6 @@ Future<String?> _experienceProblem(Db db, Map<String, dynamic> item) async {
   return null;
 }
 
-/// Turns a paid order into bookings and takes the inventory.
-/// Returns the new booking IDs.
 Future<List<int>> fulfillOrder(
   Db db,
   Map<String, dynamic> order,

@@ -1,10 +1,14 @@
+
 import 'dart:convert';
 
 import 'package:dart_frog/dart_frog.dart';
 import 'package:mongo_dart/mongo_dart.dart';
 import 'package:tos_der_leng_api/auth_helper.dart';
 
-Future<Response> onRequest(RequestContext context, String routeId) async {
+Future<Response> onRequest(
+  RequestContext context,
+  String routeId,
+) async {
   if (context.request.method != HttpMethod.post) {
     return Response.json(
       statusCode: 405,
@@ -22,18 +26,39 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
 
   final id = int.tryParse(routeId);
   if (id == null) {
-    return Response.json(statusCode: 400, body: {'error': 'Invalid route ID'});
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'Invalid route ID'},
+    );
   }
 
   final List<String> requested;
+
   try {
-    final body =
-        jsonDecode(await context.request.body()) as Map<String, dynamic>;
+    final body = jsonDecode(await context.request.body())
+        as Map<String, dynamic>;
+
     requested = (body['seatNumbers'] as List).cast<String>();
   } catch (_) {
     return Response.json(
       statusCode: 400,
-      body: {'error': 'Body must be like {"seatNumbers": ["A1", "A2"]}'},
+      body: {
+        'error': 'Body must be like {"seatNumbers": ["A1", "A2"]}',
+      },
+    );
+  }
+
+  if (requested.isEmpty) {
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'seatNumbers cannot be empty'},
+    );
+  }
+
+  if (requested.toSet().length != requested.length) {
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'Duplicate seat numbers are not allowed'},
     );
   }
 
@@ -41,35 +66,46 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
   final routes = db.collection('transport_routes');
 
   final route = await routes.findOne(where.eq('routeId', id));
+
   if (route == null) {
-    return Response.json(statusCode: 404, body: {'error': 'Route not found'});
+    return Response.json(
+      statusCode: 404,
+      body: {'error': 'Route not found'},
+    );
   }
 
-  final seats = (route['seats'] as List).cast<Map<String, dynamic>>();
-
-  // Only seats currently held by THIS user can be released
   final released = <String>[];
   final notReleased = <String>[];
+
   for (final number in requested) {
-    final seat = seats.where((s) => s['seatNumber'] == number).firstOrNull;
-    if (seat != null && seat['status'] == 'held' && seat['heldBy'] == userId) {
-      seat['status'] = 'available';
-      seat['heldBy'] = null;
-      seat['heldUntil'] = null;
+    final result = await routes.updateOne(
+      {
+        'routeId': id,
+        'seats': {
+          r'$elemMatch': {
+            'seatNumber': number,
+            'status': 'held',
+            'heldBy': userId,
+          },
+        },
+      },
+      modify
+    .set('seats.\$.status', 'available')
+    .set('seats.\$.heldBy', null)
+    .set('seats.\$.heldUntil', null),
+    );
+
+    if (result.nMatched > 0) {
       released.add(number);
     } else {
       notReleased.add(number);
     }
   }
 
-  if (released.isNotEmpty) {
-    await routes.updateOne(
-      where.eq('routeId', id),
-      modify.set('seats', seats),
-    );
-  }
-
   return Response.json(
-    body: {'released': released, 'notReleased': notReleased},
+    body: {
+      'released': released,
+      'notReleased': notReleased,
+    },
   );
 }

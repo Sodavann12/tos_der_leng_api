@@ -42,7 +42,13 @@ Map<String, dynamic> paymentToJson(Map<String, dynamic> p) {
     'status': p['status'],
     'amountUsd': p['amountUsd'],
     'currency': 'USD',
-    'khqr': p['khqr'],
+    if (p['provider'] != null) 'provider': p['provider'],
+    if (p['checkoutUrl'] != null) 'checkoutUrl': p['checkoutUrl'],
+    if (p['approveUrl'] != null) 'approveUrl': p['approveUrl'],
+    if (p['khqr'] != null) 'khqr': p['khqr'],
+    if (p['qrString'] != null) 'qrString': p['qrString'],
+    if (p['qrImage'] != null) 'qrImage': p['qrImage'],
+    if (p['abapayDeeplink'] != null) 'abapayDeeplink': p['abapayDeeplink'],
     'expiresAt': (p['expiresAt'] as DateTime).toIso8601String(),
     if (p['bookingIds'] != null) 'bookingIds': p['bookingIds'],
     if (p['failureReason'] != null) 'message': p['failureReason'],
@@ -67,8 +73,7 @@ Future<void> _updatePayment(
   await payments.updateOne(where.eq('transactionId', transactionId), mod);
 }
 
-/// The payment logic itself. Safe to call twice for the same transaction:
-/// the second call does nothing.
+
 Future<PaymentOutcome> _processPaymentResult(
   Db db,
   String transactionId, {
@@ -85,8 +90,6 @@ Future<PaymentOutcome> _processPaymentResult(
     return PaymentOutcome(404, {'error': 'Unknown transaction'});
   }
 
-  // Claim the payment so a repeated webhook cannot fulfil it twice. A late
-  // success for an expired payment is still accepted: the money was taken.
   final claim = await payments.updateOne(
     where.eq('transactionId', transactionId).oneFrom(
       'status',
@@ -166,8 +169,6 @@ Future<PaymentOutcome> _processPaymentResult(
   });
 }
 
-/// Runs the payment logic, then tells the user how it went. Repeated
-/// webhooks and unknown transactions send no notification.
 Future<PaymentOutcome> processPaymentResult(
   Db db,
   String transactionId, {

@@ -42,6 +42,12 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
       body: {'error': 'seatNumbers cannot be empty'},
     );
   }
+  if (requested.toSet().length != requested.length) {
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'Duplicate seat numbers are not allowed'},
+    );
+  }
 
   final db = context.read<Db>();
   final routes = db.collection('transport_routes');
@@ -54,11 +60,13 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
   final seats = (route['seats'] as List).cast<Map<String, dynamic>>();
   final now = DateTime.now().toUtc();
 
-  // Free any holds that have already expired
   for (final seat in seats) {
-    if (seat['status'] == 'held' && seat['heldUntil'] != null) {
-      final heldUntil = DateTime.parse(seat['heldUntil'] as String);
-      if (now.isAfter(heldUntil)) {
+    if (seat['status'] == 'held') {
+      final heldUntil = seat['heldUntil'] == null
+          ? null
+          : DateTime.tryParse(seat['heldUntil'] as String);
+
+      if (heldUntil == null || !heldUntil.isAfter(now)) {
         seat['status'] = 'available';
         seat['heldBy'] = null;
         seat['heldUntil'] = null;
@@ -66,7 +74,6 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
     }
   }
 
-  // All-or-nothing: check every requested seat before holding any
   final unavailable = <String>[];
   final targets = <Map<String, dynamic>>[];
   for (final number in requested) {
@@ -95,7 +102,7 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
     );
   }
 
-  final heldUntil = now.add(const Duration(minutes: 10));
+  final heldUntil = now.add(const Duration(minutes: 15));
   for (final seat in targets) {
     seat['status'] = 'held';
     seat['heldBy'] = userId;
@@ -109,7 +116,7 @@ Future<Response> onRequest(RequestContext context, String routeId) async {
 
   return Response.json(
     body: {
-      'message': 'Seats held for 10 minutes',
+      'message': 'Seats held for 15 minutes',
       'routeId': id,
       'seatNumbers': requested,
       'heldUntil': heldUntil.toIso8601String(),

@@ -8,7 +8,7 @@ environment:
 
 dependencies:
   bcrypt: ^1.2.0
-  crypto: ^3.0.7
+  crypto: ^3.0.8
   dart_frog: ^1.1.0
   dart_jsonwebtoken: ^3.4.1
   dotenv: ^4.2.0
